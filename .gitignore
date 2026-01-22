@@ -1,5 +1,6 @@
 # Ignore dataset folder
 garbage_dataset/
+output_dataset/
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
@@ -17,3 +18,11 @@ venv/
 # OS files
 .DS_Store
 Thumbs.db
+
+# Models (Use Git LFS for these if tracking is desired)
+# *.h5 (Uncommented for Render deployment)
+# *.keras
+kt_dir/
+
+# Ignored notebooks
+waste1.ipynb

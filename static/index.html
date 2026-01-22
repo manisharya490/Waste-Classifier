@@ -1,218 +1,432 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Smart Waste Classifier</title>
-
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            'primary-dark': '#1e40af',
-            'primary-light': '#3b82f6',
-            'success': '#10b981',
-            'danger': '#ef4444',
-            'background': '#f1f5f9',
-            'card-light': '#ffffff',
-          },
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-          },
-        }
-      }
-    }
-  </script>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
 
   <style>
-    body {
-      font-family: 'Inter', sans-serif;
-      background-color: #f1f5f9;
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+    :root {
+      --bg: #f5f5f5;
+      --card-bg: #ffffff;
+      --text: #333333;
+      --border: #dddddd;
+      --accent: #2196F3;
+      /* Basic Material Blue */
+      --radius: 8px;
     }
 
-    .video-container {
-      position: relative;
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 10px;
+    }
+
+    .page {
+      max-width: 600px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 5px;
+    }
+
+    header h1 {
+      font-size: 1.4rem;
+      margin: 0;
+    }
+
+    header p {
+      margin: 5px 0 0;
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    /* Simple Container Style (formerly card) */
+    .card {
+      background: var(--card-bg);
+      padding: 15px;
+      border-radius: var(--radius);
+      border: 1px solid var(--border);
+    }
+
+    .section-title {
+      font-weight: bold;
+      margin-bottom: 10px;
+      font-size: 1rem;
+      display: block;
+    }
+
+    /* Camera & Preview: Full width blocks */
+    .camera-box,
+    .preview-box {
       width: 100%;
-      aspect-ratio: 4/3;
-      max-width: 450px;
+      background: #000;
+      border-radius: var(--radius);
+      overflow: hidden;
+      margin-bottom: 15px;
+      border: 1px solid #ccc;
+      position: relative;
+    }
+
+    .camera-box {
+      min-height: 250px;
+    }
+
+    .preview-box {
+      min-height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #eee;
     }
 
     video {
       width: 100%;
       height: 100%;
+      /* Fill container */
       object-fit: cover;
       display: block;
     }
 
-    .focus-box {
-      position: absolute;
-      top: 50%;
-      left: 50%;
-      width: 60%;
-      height: 45%;
-      transform: translate(-50%, -50%);
-      border: 3px solid #3b82f6;
-      border-radius: 14px;
-      box-shadow: 0 0 0 2000px rgba(0, 0, 0, 0.4);
-      pointer-events: none;
-      z-index: 10;
+    .preview-box img {
+      width: 100%;
+      display: none;
     }
-  </style>
 
-</head>
-<body class="p-4 sm:p-8">
-  <div class="max-w-4xl w-full flex flex-col items-center gap-8">
-    <header class="text-center">
-      <h1 class="text-4xl font-extrabold text-primary-dark mb-2">♻️ Smart Waste Classifier</h1>
-      <p class="text-xl text-gray-500 font-light">Identify & categorize waste instantly.</p>
-    </header>
+    .placeholder {
+      color: #888;
+      padding: 20px;
+      text-align: center;
+    }
 
-    <main class="w-full flex flex-col lg:flex-row justify-center items-start gap-8">
+    /* Controls: Large, easy to tap buttons */
+    .controls {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
 
-      <!-- CAMERA SECTION  -->
-      <div class="w-full lg:w-1/2 p-6 bg-card-light rounded-2xl shadow-xl hover:shadow-2xl border border-gray-100">
-        <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Live Scan Area</h2>
-
-        <div class="video-container rounded-xl overflow-hidden shadow-lg mb-4">
-          <video id="camera" autoplay playsinline></video>
-          <div class="focus-box"></div>
-        </div>
-
-        <canvas id="snapshot" class="hidden"></canvas>
-
-        <button id="captureBtn"
-          class="w-full py-3 rounded-xl font-bold text-white bg-primary-light hover:bg-primary-dark transition-all duration-300 shadow-md hover:shadow-lg">
-          Capture & Predict
-        </button>
-
-        <div class="loader hidden mt-4 flex items-center justify-center" id="loader">
-          <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-light"></div>
-          <span class="ml-3 text-primary-dark font-medium">Analyzing...</span>
-        </div>
-      </div>
-
-      <!-- RESULT SECTION -->
-      <div class="w-full lg:w-1/2 p-6 bg-card-light rounded-2xl shadow-xl border border-gray-100 hidden" id="croppedContainer">
-        <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Analysis Result</h2>
-
-        <div class="flex flex-col items-center">
-          <img id="croppedImage" src="" alt="Captured waste object"
-            class="max-w-full h-auto rounded-lg mb-4 border-2 border-primary-light shadow-md" />
-
-          <div class="w-full text-center py-3 px-4 rounded-xl">
-            <div class="text-3xl font-extrabold" id="result-display"></div>
-            <div class="text-lg font-medium text-gray-600 mt-1" id="confidence-display"></div>
-          </div>
-        </div>
-      </div>
-
-    </main>
-  </div>
-
-  <footer class="mt-12 text-sm text-gray-400">© 2025 AI-Powered Recycling System</footer>
-
-  <script>
-    const DEPLOYED_BACKEND_URL = "https://YOUR-BACKEND-URL/predict"; // <-- UPDATE THIS LINE ONLY
-
-    const SERVER_URL = (window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1")
-      ? "http://127.0.0.1:5000/predict"
-      : DEPLOYED_BACKEND_URL;
-
-    const video = document.getElementById('camera');
-    const canvas = document.getElementById('snapshot');
-    const loader = document.getElementById('loader');
-    const captureBtn = document.getElementById('captureBtn');
-    const croppedContainer = document.getElementById('croppedContainer');
-    const croppedImage = document.getElementById('croppedImage');
-    const resultDisplay = document.getElementById('result-display');
-    const confidenceDisplay = document.getElementById('confidence-display');
-
-    const cropPercentW = 0.60;
-    const cropPercentH = 0.45;
-
-    async function setupCamera() {
-      try {
-        const stream = await navigator.mediaDevices.getUserMedia({
-          video: { facingMode: "environment", width: { ideal: 640 }, height: { ideal: 480 } }
-        });
-        video.srcObject = stream;
-        video.onloadedmetadata = () => video.play();
-      } catch (error) {
-        croppedContainer.classList.remove('hidden');
-        resultDisplay.textContent = '❌ Camera Access Blocked';
-        confidenceDisplay.textContent = 'Enable camera permissions.';
+    @media (min-width: 480px) {
+      .controls {
+        flex-direction: row;
       }
     }
 
-    function updateResultUI(result, confidence, color) {
-      resultDisplay.textContent = result;
-      confidenceDisplay.textContent = "Confidence: " + confidence;
-      resultDisplay.className = `text-3xl font-extrabold text-${color}`;
-      confidenceDisplay.className = "text-lg font-medium text-gray-600 mt-1";
+    button {
+      padding: 14px;
+      font-size: 1rem;
+      border: none;
+      border-radius: var(--radius);
+      background: var(--accent);
+      color: white;
+      cursor: pointer;
+      font-weight: bold;
+      text-align: center;
+      flex: 1;
     }
 
-    async function captureImage() {
+    button:disabled {
+      background: #ccc;
+      color: #666;
+    }
+
+    button:active:not(:disabled) {
+      opacity: 0.8;
+    }
+
+    /* Results Area */
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 8px 0;
+      border-bottom: 1px solid #eee;
+      font-size: 1.1rem;
+    }
+
+    .result-label {
+      color: #666;
+      font-size: 0.9rem;
+    }
+
+    .result-value {
+      font-weight: bold;
+    }
+
+    .progress {
+      background: #eee;
+      height: 10px;
+      border-radius: 5px;
+      margin-top: 10px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      background: #4CAF50;
+      height: 100%;
+      width: 0%;
+      transition: width 0.3s;
+    }
+
+    /* List Logic */
+    .list {
+      margin-top: 15px;
+    }
+
+    .list-item {
+      display: flex;
+      justify-content: space-between;
+      padding: 5px 0;
+      font-size: 0.9rem;
+      color: #555;
+    }
+
+    .alert {
+      padding: 10px;
+      border-radius: var(--radius);
+      margin-top: 10px;
+      font-size: 0.9rem;
+    }
+
+    .alert.info {
+      background: #e3f2fd;
+      color: #0d47a1;
+    }
+
+    .alert.error {
+      background: #ffebee;
+      color: #b71c1c;
+    }
+
+    footer {
+      text-align: center;
+      color: #999;
+      font-size: 0.8rem;
+      margin-top: 20px;
+    }
+
+    /* Remove grid for basic mobile flow */
+    .cards-row {
+      display: block;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="page">
+    <header>
+      <h1>Smart Waste Classifier</h1>
+      <p>Use your camera to identify the waste category in real time.</p>
+    </header>
+
+    <div class="cards-row">
+      <!-- Camera + capture -->
+      <section class="card">
+        <div class="section-title">Camera</div>
+
+        <div class="camera-box">
+          <video id="webcam" autoplay playsinline></video>
+          <canvas id="snapshot" style="display:none;"></canvas>
+        </div>
+
+        <div class="controls">
+          <button id="start-btn" type="button">
+            Enable camera
+          </button>
+          <button id="capture-btn" type="button" disabled>
+            Capture &amp; classify
+          </button>
+        </div>
+
+        <div id="info-msg" class="alert info">
+          Allow camera access, then hold the item in view and tap “Capture &amp; classify”.
+        </div>
+        <div id="error-msg" class="alert error"></div>
+      </section>
+
+      <!-- Preview + results -->
+      <section class="card">
+        <div class="section-title">Result</div>
+
+        <div class="preview-box">
+          <img id="preview-img" alt="Captured frame" />
+          <div id="placeholder" class="placeholder">
+            Captured frame will appear here.
+          </div>
+        </div>
+
+        <div class="result-main">
+          <div class="result-row">
+            <div class="result-label">Predicted class</div>
+            <div id="pred-class" class="result-value">–</div>
+          </div>
+          <div class="result-row">
+            <div class="result-label">Confidence</div>
+            <div id="pred-conf" class="result-value"></div>
+          </div>
+          <div class="progress">
+            <div id="pred-bar" class="progress-bar"></div>
+          </div>
+        </div>
+
+        <!-- "All classes" list removed -->
+      </section>
+    </div>
+
+    <footer>
+      Powered by MobileNetV2 · Flask API at <code>/predict_webcam</code>
+    </footer>
+  </div>
+
+  <script>
+    const video = document.getElementById("webcam");
+    const canvas = document.getElementById("snapshot");
+    const startBtn = document.getElementById("start-btn");
+    const captureBtn = document.getElementById("capture-btn");
+
+    const previewImg = document.getElementById("preview-img");
+    const placeholder = document.getElementById("placeholder");
+
+    const infoMsg = document.getElementById("info-msg");
+    const errorMsg = document.getElementById("error-msg");
+
+    const predClassEl = document.getElementById("pred-class");
+    const predConfEl = document.getElementById("pred-conf");
+    const predBarEl = document.getElementById("pred-bar");
+    // const classListEl = document.getElementById("class-list");
+
+    let stream = null;
+
+    function showInfo(show) {
+      infoMsg.style.display = show ? "block" : "none";
+    }
+
+    function showError(message) {
+      if (!message) {
+        errorMsg.style.display = "none";
+        errorMsg.textContent = "";
+        return;
+      }
+      errorMsg.textContent = message;
+      errorMsg.style.display = "block";
+    }
+
+    function resetResults() {
+      predClassEl.textContent = "–";
+      predConfEl.textContent = "";
+      predBarEl.style.width = "0%";
+      /*
+      classListEl.innerHTML = `
+        <div class="list-item">
+          <span>No data</span>
+          <span>–</span>
+        </div>`;
+      */
+    }
+
+    async function startCamera() {
+      showError("");
+      showInfo(true);
+      resetResults();
+
+      try {
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: "environment" },
+          audio: false
+        });
+        video.srcObject = stream;
+        captureBtn.disabled = false;
+      } catch (err) {
+        console.error(err);
+        showError("Could not access camera. Please allow permission or use a device with a webcam.");
+        captureBtn.disabled = true;
+      }
+    }
+
+    async function captureAndPredict() {
+      showError("");
+      showInfo(false);
+
+      if (!stream) {
+        showError("Camera is not active. Tap “Enable camera” first.");
+        return;
+      }
+
+      const w = video.videoWidth || 640;
+      const h = video.videoHeight || 480;
+
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext("2d");
+      ctx.drawImage(video, 0, 0, w, h);
+
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.9);
+
+      // Update preview
+      previewImg.src = dataUrl;
+      previewImg.style.display = "block";
+      placeholder.style.display = "none";
+
       captureBtn.disabled = true;
-      loader.classList.remove('hidden');
-      croppedContainer.classList.add('hidden');
+      const originalText = captureBtn.textContent;
+      captureBtn.textContent = "Classifying…";
 
-      const offsetX = (1 - cropPercentW) / 2;
-      const offsetY = (1 - cropPercentH) / 2;
+      try {
+        const res = await fetch("/predict_webcam", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ image: dataUrl })
+        });
 
-      const context = canvas.getContext('2d');
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      context.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const data = await res.json();
 
-      const cropX = canvas.width * offsetX;
-      const cropY = canvas.height * offsetY;
-      const cropW = canvas.width * cropPercentW;
-      const cropH = canvas.height * cropPercentH;
-
-      const croppedCanvas = document.createElement('canvas');
-      croppedCanvas.width = cropW;
-      croppedCanvas.height = cropH;
-      croppedCanvas.getContext('2d').drawImage(canvas, cropX, cropY, cropW, cropH, 0, 0, cropW, cropH);
-
-      croppedImage.src = croppedCanvas.toDataURL('image/jpeg');
-      croppedContainer.classList.remove('hidden');
-
-      croppedCanvas.toBlob(async (blob) => {
-        const formData = new FormData();
-        formData.append('file', blob, 'capture.jpg');
-
-        try {
-          const response = await fetch(SERVER_URL, { method: 'POST', body: formData });
-          const data = await response.json();
-
-          captureBtn.disabled = false;
-          loader.classList.add('hidden');
-
-          if (data.error) {
-            updateResultUI("❌ Error", data.error, "danger");
-          } else {
-            updateResultUI(data.predicted_class, data.confidence, "success");
-          }
-
-        } catch (err) {
-          captureBtn.disabled = false;
-          loader.classList.add('hidden');
-          updateResultUI("⚠️ Server Not Responding", "Check your backend", "danger");
+        if (!res.ok) {
+          const msg = data && data.error ? data.error : "Prediction failed. Please try again.";
+          showError(msg);
+          resetResults();
+          return;
         }
-      }, 'image/jpeg', 0.9);
+
+        const predicted = data.predicted_class || "UNKNOWN";
+        const confidence = data.confidence || "";
+        const all = data.all_confidences || {};
+
+        predClassEl.textContent = predicted;
+        predConfEl.textContent = confidence;
+
+        const numeric = parseFloat(confidence);
+        const pct = isNaN(numeric) ? 0 : Math.max(0, Math.min(100, numeric));
+        predBarEl.style.width = pct + "%";
+
+        // All classes list logic removed
+      } catch (err) {
+        console.error(err);
+        showError("Network error while contacting the classifier service.");
+        resetResults();
+      } finally {
+        captureBtn.disabled = false;
+        captureBtn.textContent = originalText;
+      }
     }
 
-    captureBtn.addEventListener('click', captureImage);
-    setupCamera();
+    startBtn.addEventListener("click", startCamera);
+    captureBtn.addEventListener("click", captureAndPredict);
+
+    // Initial state
+    showInfo(true);
+    resetResults();
   </script>
 </body>
+
 </html>
